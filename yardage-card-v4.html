@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golf Yardage Card v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   SCREEN UI
+═══════════════════════════════════════════════ */
+:root {
+  --ivory:        #F7F3E9;
+  --cream:        #EDE8D5;
+  --parchment:    #D9D0B8;
+  --forest:       #1E3A2A;
+  --forest-mid:   #2D5A3F;
+  --forest-light: #3D7A55;
+  --gold:         #B8952A;
+  --gold-light:   #D4AF50;
+  --gold-pale:    #F5EAB8;
+  --deep:         #0F1E15;
+  --text-dark:    #1A2E1F;
+  --text-mid:     #3A5043;
+  --text-light:   #6B8474;
+  --red-deep:     #5A1A1A;
+  --red-mid:      #8B2020;
+  --blue-deep:    #1A3A5A;
+  --blue-mid:     #2A5B9A;
+  --shadow:       rgba(15,30,21,0.18);
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body {
+  background:var(--deep);
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(45,90,63,0.3) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 100%, rgba(184,149,42,0.15) 0%, transparent 50%);
+  font-family:'Source Sans 3',sans-serif;
+  color:var(--text-dark);
+  min-height:100vh;
+  padding:24px 16px 60px;
+}
+.screen-wrap { max-width:880px; margin:0 auto; }
+header { text-align:center; padding:28px 0 22px; }
+.hr { height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); margin-bottom:16px; }
+header h1 { font-family:'Playfair Display',serif; font-size:clamp(1.6rem,3vw,2.4rem); font-weight:700; color:var(--ivory); letter-spacing:.04em; }
+header h1 span { color:var(--gold-light); }
+.subtitle { font-size:.78rem; color:var(--parchment); letter-spacing:.2em; text-transform:uppercase; margin-top:4px; }
+
+.card { background:var(--ivory); border-radius:12px; padding:20px 22px; margin-bottom:16px; box-shadow:0 4px 24px var(--shadow); position:relative; overflow:hidden; }
+.card::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; background:linear-gradient(90deg,var(--forest-mid),var(--gold),var(--forest-mid)); }
+.card-title { font-family:'Playfair Display',serif; font-size:.95rem; font-weight:600; color:var(--forest); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+.icon { width:20px;height:20px; background:var(--forest); border-radius:50%; display:flex;align-items:center;justify-content:center; font-size:.62rem; color:var(--gold-light); flex-shrink:0; }
+
+.grid-4 { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
+.grid-3 { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+.grid-2 { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+
+.field { display:flex; flex-direction:column; gap:4px; }
+.field label { font-size:.72rem; font-weight:600; color:var(--text-mid); letter-spacing:.07em; text-transform:uppercase; }
+.field label .unit { font-size:.65rem; color:var(--text-light); font-weight:400; text-transform:none; letter-spacing:0; margin-left:3px; }
+
+input[type="number"], input[type="text"], input[type="date"], input[type="time"], select.field-select {
+  background:white; border:1.5px solid var(--parchment); border-radius:6px; padding:7px 10px;
+  font-size:.85rem; font-family:'Roboto Mono',monospace; color:var(--text-dark);
+  outline:none; width:100%; transition:border-color .2s,box-shadow .2s;
+}
+input:focus, select.field-select:focus { border-color:var(--forest-mid); box-shadow:0 0 0 3px rgba(45,90,63,.12); }
+
+/* weather fetch status */
+.fetch-status {
+  margin-top:12px; padding:10px 14px; border-radius:8px;
+  font-size:.8rem; font-weight:600; display:none;
+}
+.fetch-status.loading { background:rgba(30,58,42,.08); color:var(--forest); border:1px solid rgba(30,58,42,.2); display:block; }
+.fetch-status.success { background:rgba(30,58,42,.08); color:var(--forest); border:1px solid rgba(30,58,42,.3); display:block; }
+.fetch-status.error   { background:#FFF0F0; color:#8B2020; border:1px solid #f5c6c6; display:block; }
+
+.weather-preview {
+  margin-top:12px; display:none;
+  background:rgba(30,58,42,.06); border:1px solid rgba(30,58,42,.15);
+  border-radius:8px; padding:12px 16px;
+}
+.weather-preview.visible { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+.wp-item { display:flex; flex-direction:column; gap:2px; }
+.wp-label { font-size:.63rem; font-weight:600; color:var(--text-light); text-transform:uppercase; letter-spacing:.08em; }
+.wp-val { font-size:1.05rem; font-weight:700; color:var(--forest); font-family:'Roboto Mono',monospace; }
+.wp-sub { font-size:.68rem; color:var(--text-mid); }
+
+/* bag grid */
+.bag-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:7px; }
+.club-row { display:flex; align-items:center; gap:6px; padding:2px 0; border-bottom:1px solid rgba(192,184,152,.15); }
+.club-select { flex:1; font-family:'Source Sans 3',sans-serif; font-size:.72rem; color:#2C2C2C; background:#faf8f2; border:1px solid rgba(192,184,152,.5); border-radius:3px; padding:2px 3px; height:26px; }
+.club-dist { width:52px; font-family:'Roboto Mono',monospace; font-size:.8rem; text-align:right; border:1px solid rgba(192,184,152,.5); border-radius:3px; padding:2px 4px; background:#faf8f2; height:26px; }
+.club-dist:disabled { opacity:.35; }
+
+.divider { display:flex;align-items:center;gap:10px;margin:16px 0 12px; }
+.divider::before,.divider::after { content:'';flex:1;height:1px;background:rgba(30,58,42,.2); }
+.divider span { font-size:.68rem;font-weight:600;letter-spacing:.12em;color:var(--text-light);text-transform:uppercase; }
+
+.btn { background:linear-gradient(135deg,var(--forest),var(--forest-mid)); color:var(--gold-light); border:none; border-radius:8px; padding:13px 28px; font-family:'Playfair Display',serif; font-size:.95rem; font-weight:600; letter-spacing:.05em; cursor:pointer; display:block; width:100%; transition:all .2s; box-shadow:0 4px 16px rgba(15,30,21,.3); margin-bottom:16px; }
+.btn:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(15,30,21,.35); }
+.btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+.btn-print { background:linear-gradient(135deg,var(--gold),var(--gold-light)); color:var(--forest); margin-top:12px; }
+.btn-fetch { background:linear-gradient(135deg,var(--forest-mid),var(--forest-light)); margin-bottom:0; width:auto; display:inline-block; padding:9px 20px; font-size:.82rem; }
+
+#printPreview { display:none; }
+#printPreview.visible { display:block; }
+.preview-label { font-family:'Playfair Display',serif; color:var(--gold-light); font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; text-align:center; margin-bottom:10px; opacity:.7; }
+
+/* ═══════════════════════════════════════════════
+   THE CARD
+═══════════════════════════════════════════════ */
+.yardage-card {
+  background:#FAFAF4; border:1px solid #C0B898; border-radius:6px;
+  max-width:780px; margin:0 auto; overflow:hidden;
+  box-shadow:0 6px 32px rgba(0,0,0,.3); font-family:'Source Sans 3',sans-serif;
+}
+.card-header {
+  background:var(--forest); padding:10px 16px 8px;
+  display:flex; justify-content:space-between; align-items:center;
+  border-bottom:2px solid var(--gold);
+}
+.card-header h2 { font-family:'Playfair Display',serif; font-size:1rem; color:var(--ivory); letter-spacing:.04em; line-height:1.1; }
+.card-header h2 span { color:var(--gold-light); }
+.card-meta { font-size:.65rem; color:var(--parchment); letter-spacing:.05em; margin-top:2px; opacity:.85; }
+.cond-pills { display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
+.pill { background:rgba(255,255,255,.09); border:1px solid rgba(184,149,42,.28); border-radius:20px; padding:2px 8px; font-size:.6rem; font-weight:600; color:var(--gold-pale); letter-spacing:.05em; white-space:nowrap; }
+.pill.highlight { border-color:var(--gold); color:var(--gold-light); background:rgba(184,149,42,.15); }
+
+.card-body { display:grid; grid-template-columns:168px 1fr; min-height:260px; }
+
+/* LEFT */
+.col-bag { border-right:2px solid #C0B898; padding:0; background:#F4F0E4; display:flex; flex-direction:column; }
+.tbl-section-head { background:var(--forest); padding:5px 10px; font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--gold-light); }
+.tbl-bag-wrap { flex:1; overflow:hidden; }
+table { width:100%; border-collapse:collapse; }
+.tbl-bag td { padding:4px 8px; font-size:.75rem; border-bottom:1px solid rgba(192,184,152,.35); vertical-align:middle; }
+.tbl-bag tr:last-child td { border-bottom:none; }
+.tbl-bag .tc-club { font-weight:700; color:var(--forest); width:82px; }
+.tbl-bag .tc-std  { font-family:'Roboto Mono',monospace; font-size:.8rem; font-weight:600; color:var(--text-dark); text-align:right; padding-right:12px; }
+.tbl-bag .tc-adj  { font-family:'Roboto Mono',monospace; font-size:.78rem; color:var(--forest-mid); text-align:right; padding-right:8px; font-weight:500; }
+
+/* RIGHT */
+.col-right { display:flex; flex-direction:column; }
+.tbl-wind thead th { background:var(--forest); padding:5px 5px; font-size:.58rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.75); text-align:center; border-bottom:none; }
+.tbl-wind thead th.th-bucket { text-align:left; padding-left:10px; color:var(--gold-light); }
+.tbl-wind thead tr.tr-group th { padding:4px 4px 2px; font-size:.6rem; }
+.tbl-wind thead tr.tr-group .th-head { background:var(--red-deep); color:rgba(255,200,200,.9); }
+.tbl-wind thead tr.tr-group .th-tail { background:var(--blue-deep); color:rgba(180,210,255,.9); }
+.tbl-wind thead tr.tr-group .th-blank { background:var(--forest); }
+.tbl-wind thead tr.tr-spd th { padding:3px 3px 5px; }
+.tbl-wind thead tr.tr-spd .th-head-spd { background:var(--red-deep); font-family:'Roboto Mono',monospace; font-size:.65rem; color:rgba(255,200,200,.85); }
+.tbl-wind thead tr.tr-spd .th-tail-spd { background:var(--blue-deep); font-family:'Roboto Mono',monospace; font-size:.65rem; color:rgba(180,210,255,.85); }
+.tbl-wind thead tr.tr-spd .th-blank { background:var(--forest); }
+/* Forecasted wind column highlight */
+.tbl-wind thead .th-forecast { background:#B8952A !important; color:#fff !important; font-weight:800 !important; }
+.tbl-wind thead .th-forecast-spd { background:#B8952A !important; color:#fff !important; font-weight:800 !important; }
+.tbl-wind tbody .td-forecast { background:rgba(184,149,42,.18) !important; font-weight:800 !important; color:var(--forest) !important; }
+.tbl-wind tbody td { padding:4px 5px; text-align:center; font-family:'Roboto Mono',monospace; font-size:.75rem; border-bottom:1px solid rgba(192,184,152,.3); vertical-align:middle; }
+.tbl-wind tbody tr:last-child td { border-bottom:none; }
+.tbl-wind .td-bucket { text-align:left; padding-left:10px; font-family:'Source Sans 3',sans-serif; font-size:.7rem; font-weight:700; color:var(--forest); }
+.td-h { color:var(--red-mid); background:rgba(139,32,32,.04); font-weight:600; }
+.td-t { color:var(--blue-mid); background:rgba(26,59,106,.04); font-weight:600; }
+
+/* Wedge section */
+.wedge-section-head { background:linear-gradient(90deg,#3D2A00,#5A3E00); padding:4px 10px; font-size:.58rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--gold-light); border-top:2px solid var(--gold); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.tbl-wedge thead th { background:#3D2A00; padding:4px 3px; font-size:.58rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:rgba(255,220,140,.85); text-align:center; border-bottom:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.tbl-wedge thead th.th-yds { text-align:left; padding-left:8px; color:var(--gold-light); }
+.tbl-wedge tbody td { padding:3px 3px; text-align:center; font-family:'Roboto Mono',monospace; font-size:.7rem; border-bottom:1px solid rgba(192,184,152,.3); vertical-align:middle; }
+.tbl-wedge tbody tr:last-child td { border-bottom:none; }
+.tbl-wedge .td-yds { text-align:left; padding-left:8px; font-family:'Source Sans 3',sans-serif; font-size:.68rem; font-weight:700; color:var(--forest); }
+.td-wv { font-weight:600; color:var(--forest-mid); }
+.td-wv-best { font-weight:700; color:#3D2A00; background:rgba(184,149,42,.2) !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.td-wv-empty { color:rgba(0,0,0,.13); font-size:.6rem; }
+.tr-swing-lbl th { background:rgba(61,42,0,.5) !important; font-size:.55rem !important; padding:2px 3px !important; color:rgba(255,220,140,.7) !important; letter-spacing:.04em !important; }
+
+/* Screen wedge inputs */
+.wedge-input-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr)); gap:10px; margin-top:4px; }
+.wedge-club-block { background:rgba(61,42,0,.05); border:1.5px solid var(--parchment); border-radius:8px; padding:10px 12px; }
+.wedge-club-name { font-size:.8rem; font-weight:700; color:var(--forest); margin-bottom:8px; }
+.wedge-swings { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.wedge-swing-field { display:flex; flex-direction:column; gap:3px; }
+.wedge-swing-field label { font-size:.65rem; font-weight:600; color:#5A3E00; letter-spacing:.06em; text-align:center; }
+.wedge-swing-field input { padding:5px 4px; font-size:.8rem; text-align:center; }
+
+/* Footer */
+.card-footer { background:var(--forest); border-top:1px solid rgba(184,149,42,.3); padding:5px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; }
+.footer-note { font-size:.58rem; color:var(--parchment); opacity:.7; letter-spacing:.04em; }
+.legend { display:flex; gap:12px; }
+.leg { font-size:.6rem; display:flex; align-items:center; gap:4px; color:var(--parchment); opacity:.8; }
+.leg-dot { width:7px;height:7px;border-radius:2px;display:inline-block; }
+
+/* ═══════════════════════════════════════════════
+   PRINT
+═══════════════════════════════════════════════ */
+@media print {
+  @page { size:8.5in 5.5in landscape; margin:.28in .32in; }
+  body { background:white !important; padding:0 !important; }
+  .screen-only { display:none !important; }
+  #printPreview { display:block !important; }
+  .preview-label,.btn-print { display:none !important; }
+  .yardage-card { box-shadow:none !important; border:1px solid #aaa !important; max-width:100% !important; border-radius:0 !important; }
+  .card-header,.col-bag .tbl-section-head,
+  .tbl-wind thead th,.card-footer { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .card-header   { background:#1E3A2A !important; }
+  .tbl-section-head { background:#1E3A2A !important; }
+  .tbl-wind thead th { background:#1E3A2A !important; }
+  .tbl-wind thead tr.tr-group .th-head { background:#5A1A1A !important; }
+  .tbl-wind thead tr.tr-group .th-tail { background:#1A3A5A !important; }
+  .tbl-wind thead tr.tr-spd .th-head-spd { background:#5A1A1A !important; }
+  .tbl-wind thead tr.tr-spd .th-tail-spd { background:#1A3A5A !important; }
+  .tbl-wind thead .th-forecast { background:#8A6E10 !important; }
+  .tbl-wind thead .th-forecast-spd { background:#8A6E10 !important; }
+  .tbl-wind tbody .td-forecast { background:rgba(184,149,42,.25) !important; }
+  .card-footer { background:#1E3A2A !important; }
+  .col-bag { background:#F0ECE0 !important; }
+  .td-h { background:#FDF0F0 !important; }
+  .td-t { background:#EFF3FA !important; }
+  .wedge-section-head { background:#3D2A00 !important; }
+  .tbl-wedge thead th { background:#3D2A00 !important; }
+  .td-wv-best { background:rgba(184,149,42,.25) !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="screen-wrap screen-only">
+  <header>
+    <div class="hr"></div>
+    <h1>Yardage Card <span>v4</span></h1>
+    <p class="subtitle">Round-Specific &nbsp;·&nbsp; Weather-Aware &nbsp;·&nbsp; Half-Sheet Landscape</p>
+    <div class="hr" style="margin-top:14px;margin-bottom:0;"></div>
+  </header>
+
+  <!-- ROUND INFO -->
+  <div class="card">
+    <div class="card-title"><div class="icon">①</div> Round Details</div>
+    <div class="grid-4">
+      <div class="field">
+        <label>Course Zip Code</label>
+        <input type="text" id="courseZip" placeholder="e.g. 93953" maxlength="5">
+      </div>
+      <div class="field">
+        <label>Home Zip Code</label>
+        <input type="text" id="homeZip" placeholder="e.g. 10001" maxlength="5">
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="roundDate">
+      </div>
+      <div class="field">
+        <label>Tee Time</label>
+        <input type="time" id="teeTime" value="08:00">
+      </div>
+    </div>
+    <div class="divider"><span>Course Name</span></div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Course Name <span class="unit">(optional)</span></label>
+        <input type="text" id="courseName" placeholder="e.g. Pebble Beach Golf Links">
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <button class="btn btn-fetch screen-only" onclick="fetchWeather()">⛅ Fetch Forecast</button>
+    </div>
+    <div class="fetch-status" id="fetchStatus"></div>
+    <div class="weather-preview" id="weatherPreview"></div>
+  </div>
+
+  <!-- BAG -->
+  <div class="card">
+    <div class="card-title"><div class="icon">②</div> My Bag — Standard Carry Distances</div>
+    <div class="bag-grid" id="bagGrid"></div>
+  </div>
+
+  <!-- WEDGES -->
+  <div class="card">
+    <div class="card-title"><div class="icon">③</div> Distance Wedges — ½ · ¾ · Full Carry (yds)</div>
+    <p style="font-size:.75rem;color:var(--text-light);margin-bottom:12px;">Enter your actual carry distances for each swing length.</p>
+    <div class="wedge-input-grid" id="wedgeGrid"></div>
+  </div>
+
+  <button class="btn" onclick="generate()">Generate Yardage Card →</button>
+</div>
+
+<!-- PRINT PREVIEW -->
+<div id="printPreview">
+  <p class="preview-label screen-only">— Print Preview —</p>
+  <div class="yardage-card" id="yardageCard"></div>
+  <button class="btn btn-print screen-only" onclick="window.print()">🖨 Print Card</button>
+</div>
+
+<script>
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+const LS_CLUBS  = 'yc4_clubs';
+const LS_WEDGES = 'yc4_wedges';
+const LS_HOME   = 'yc4_homezip';
+
+const CLUB_OPTIONS = [
+  { id:'',       name:'— empty —', def:0   },
+  { id:'driver', name:'Driver',    def:240 },
+  { id:'3w',     name:'3-Wood',    def:220 },
+  { id:'5w',     name:'5-Wood',    def:205 },
+  { id:'7w',     name:'7-Wood',    def:195 },
+  { id:'3h',     name:'3-Hybrid',  def:210 },
+  { id:'4h',     name:'4-Hybrid',  def:195 },
+  { id:'5h',     name:'5-Hybrid',  def:185 },
+  { id:'6h',     name:'6-Hybrid',  def:175 },
+  { id:'3i',     name:'3-Iron',    def:200 },
+  { id:'4i',     name:'4-Iron',    def:185 },
+  { id:'5i',     name:'5-Iron',    def:175 },
+  { id:'6i',     name:'6-Iron',    def:165 },
+  { id:'7i',     name:'7-Iron',    def:155 },
+  { id:'8i',     name:'8-Iron',    def:145 },
+  { id:'9i',     name:'9-Iron',    def:135 },
+  { id:'pw',     name:'PW',        def:125 },
+  { id:'gw',     name:'GW',        def:115 },
+  { id:'sw',     name:'SW',        def:100 },
+  { id:'lw',     name:'LW',        def:85  },
+];
+
+const DEFAULT_BAG = ['driver','3w','5w','4i','5i','6i','7i','8i','9i','pw','gw','sw','lw'];
+
+const wedgeDefs = [
+  { id:'pw', name:'PW', fullDef:125, threeQDef:105, halfDef:85  },
+  { id:'gw', name:'GW', fullDef:115, threeQDef:95,  halfDef:75  },
+  { id:'sw', name:'SW', fullDef:100, threeQDef:80,  halfDef:60  },
+  { id:'lw', name:'LW', fullDef:85,  threeQDef:65,  halfDef:45  },
+];
+
+// ─── BALLISTICS ──────────────────────────────────────────────────────────────
+const altAdj          = (alt, home, carry) => carry * ((alt - home) * 0.000083);
+const humidAdj        = (rh)               => (rh - 50) * 0.006;
+const tempAdjFrom70   = (carry, tempF)     => carry * ((tempF - 70) * 0.075 / carry); // scalar only
+const tempDeltaYds    = (tempF)            => (tempF - 70) * 0.075;
+const windDelta       = (carry, mph, isHead) =>
+  isHead ? (carry * (mph * 0.75 / 100)) : -(carry * (mph * 0.40 / 100));
+const r5              = n => Math.round(n / 5) * 5;
+
+// ─── WEATHER STATE ───────────────────────────────────────────────────────────
+let wx = null; // { tempF, humidity, windMph, windDir, windDirText, altFt, homeAltFt, courseName }
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today's date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('roundDate').value = today;
+
+  // Restore home zip
+  const savedHome = localStorage.getItem(LS_HOME);
+  if(savedHome) document.getElementById('homeZip').value = savedHome;
+
+  // Build bag grid
+  buildBagGrid();
+
+  // Build wedge grid
+  buildWedgeGrid();
+});
+
+// ─── BAG GRID ────────────────────────────────────────────────────────────────
+const optionsHTML = CLUB_OPTIONS.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+
+function buildBagGrid() {
+  const saved = JSON.parse(localStorage.getItem(LS_CLUBS) || 'null');
+  const bagGrid = document.getElementById('bagGrid');
+  bagGrid.innerHTML = '';
+  for(let i = 0; i < 13; i++) {
+    const savedSlot = saved ? saved[i] : null;
+    const defaultId = DEFAULT_BAG[i];
+    const clubId  = savedSlot ? savedSlot.id   : defaultId;
+    const clubDef = CLUB_OPTIONS.find(o => o.id === clubId);
+    const dist    = savedSlot ? savedSlot.dist  : (clubDef ? clubDef.def : '');
+    const d = document.createElement('div');
+    d.className = 'club-row';
+    d.innerHTML = `
+      <select class="club-select" id="clubsel_${i}" onchange="onClubChange(${i})">${optionsHTML}</select>
+      <input type="number" class="club-dist" id="clubdist_${i}" value="${dist}" min="0" max="400" placeholder="yds" ${!clubId ? 'disabled' : ''}>`;
+    bagGrid.appendChild(d);
+    document.getElementById(`clubsel_${i}`).value = clubId;
+  }
+}
+
+function onClubChange(i) {
+  const sel   = document.getElementById(`clubsel_${i}`);
+  const dist  = document.getElementById(`clubdist_${i}`);
+  const club  = CLUB_OPTIONS.find(o => o.id === sel.value);
+  if(club && club.def > 0) { dist.value = club.def; dist.disabled = false; }
+  else { dist.value = ''; dist.disabled = true; }
+  saveBag();
+}
+
+function saveBag() {
+  const data = [];
+  for(let i = 0; i < 13; i++) {
+    data.push({
+      id:   document.getElementById(`clubsel_${i}`).value,
+      dist: document.getElementById(`clubdist_${i}`).value,
+    });
+  }
+  localStorage.setItem(LS_CLUBS, JSON.stringify(data));
+}
+
+// Auto-save bag distances on change
+document.addEventListener('change', e => {
+  if(e.target.classList.contains('club-dist')) saveBag();
+});
+
+function getActiveClubs() {
+  const active = [];
+  for(let i = 0; i < 13; i++) {
+    const sel  = document.getElementById(`clubsel_${i}`);
+    const dist = parseFloat(document.getElementById(`clubdist_${i}`).value) || 0;
+    if(sel.value && dist > 0) {
+      const club = CLUB_OPTIONS.find(o => o.id === sel.value);
+      active.push({ id:sel.value, name: club ? club.name : sel.value, std:dist });
+    }
+  }
+  return active.sort((a,b) => b.std - a.std);
+}
+
+// ─── WEDGE GRID ──────────────────────────────────────────────────────────────
+function buildWedgeGrid() {
+  const saved = JSON.parse(localStorage.getItem(LS_WEDGES) || 'null');
+  const grid = document.getElementById('wedgeGrid');
+  grid.innerHTML = '';
+  wedgeDefs.forEach(w => {
+    const sv = saved ? saved[w.id] : null;
+    const block = document.createElement('div');
+    block.className = 'wedge-club-block';
+    block.innerHTML = `
+      <div class="wedge-club-name">${w.name}</div>
+      <div class="wedge-swings">
+        <div class="wedge-swing-field"><label>½ Swing</label>
+          <input type="number" id="w_${w.id}_half"  value="${sv ? sv.half  : w.halfDef}"   min="0" max="200" onchange="saveWedges()"></div>
+        <div class="wedge-swing-field"><label>¾ Swing</label>
+          <input type="number" id="w_${w.id}_three" value="${sv ? sv.three : w.threeQDef}" min="0" max="200" onchange="saveWedges()"></div>
+        <div class="wedge-swing-field"><label>Full</label>
+          <input type="number" id="w_${w.id}_full"  value="${sv ? sv.full  : w.fullDef}"   min="0" max="200" onchange="saveWedges()"></div>
+      </div>`;
+    grid.appendChild(block);
+  });
+}
+
+function saveWedges() {
+  const data = {};
+  wedgeDefs.forEach(w => {
+    data[w.id] = {
+      half:  document.getElementById(`w_${w.id}_half`).value,
+      three: document.getElementById(`w_${w.id}_three`).value,
+      full:  document.getElementById(`w_${w.id}_full`).value,
+    };
+  });
+  localStorage.setItem(LS_WEDGES, JSON.stringify(data));
+}
+
+// ─── WEATHER FETCH ───────────────────────────────────────────────────────────
+function setStatus(msg, type) {
+  const el = document.getElementById('fetchStatus');
+  el.textContent = msg;
+  el.className = `fetch-status ${type}`;
+}
+
+function degToCompass(deg) {
+  const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+async function zipToLatLng(zip) {
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?postalcode=${zip}&country=US&format=json&limit=1`);
+  const d = await r.json();
+  if(!d.length) throw new Error(`ZIP ${zip} not found`);
+  return { lat: parseFloat(d[0].lat), lng: parseFloat(d[0].lon), name: d[0].display_name };
+}
+
+async function getElevation(lat, lng) {
+  const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`);
+  const d = await r.json();
+  return Math.round(d.elevation[0] * 3.28084); // metres → feet
+}
+
+async function getWeather(lat, lng, date, hour) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,relativehumidity_2m,windspeed_10m,winddirection_10m&temperature_unit=fahrenheit&windspeed_unit=mph&timezone=auto&start_date=${date}&end_date=${date}`;
+  const r = await fetch(url);
+  const d = await r.json();
+  const idx = d.hourly.time.findIndex(t => t.endsWith(`T${String(hour).padStart(2,'0')}:00`));
+  if(idx === -1) throw new Error('Hour not found in forecast');
+  return {
+    tempF:    Math.round(d.hourly.temperature_2m[idx]),
+    humidity: Math.round(d.hourly.relativehumidity_2m[idx]),
+    windMph:  Math.round(d.hourly.windspeed_10m[idx]),
+    windDeg:  Math.round(d.hourly.winddirection_10m[idx]),
+  };
+}
+
+async function fetchWeather() {
+  const courseZip = document.getElementById('courseZip').value.trim();
+  const homeZip   = document.getElementById('homeZip').value.trim();
+  const date      = document.getElementById('roundDate').value;
+  const teeTime   = document.getElementById('teeTime').value;
+
+  if(!courseZip || courseZip.length !== 5) { setStatus('Enter a valid 5-digit course zip code.','error'); return; }
+  if(!date) { setStatus('Enter a round date.','error'); return; }
+
+  const hour = parseInt(teeTime.split(':')[0]);
+
+  // Save home zip
+  if(homeZip) localStorage.setItem(LS_HOME, homeZip);
+
+  setStatus('📍 Looking up course location…','loading');
+  document.getElementById('weatherPreview').className = 'weather-preview';
+
+  try {
+    // Course location + elevation
+    const course = await zipToLatLng(courseZip);
+    setStatus('🌡 Fetching forecast…','loading');
+    const [courseAlt, weather] = await Promise.all([
+      getElevation(course.lat, course.lng),
+      getWeather(course.lat, course.lng, date, hour),
+    ]);
+
+    // Home elevation
+    let homeAlt = 0;
+    if(homeZip && homeZip.length === 5) {
+      try {
+        const home = await zipToLatLng(homeZip);
+        homeAlt = await getElevation(home.lat, home.lng);
+      } catch(e) { /* home zip failed silently */ }
+    }
+
+    // Auto-fill course name if blank
+    const nameInput = document.getElementById('courseName');
+    if(!nameInput.value) {
+      const parts = course.name.split(',');
+      nameInput.value = parts.slice(0,2).join(',').trim();
+    }
+
+    wx = {
+      tempF:      weather.tempF,
+      humidity:   weather.humidity,
+      windMph:    weather.windMph,
+      windDeg:    weather.windDeg,
+      windDirText:degToCompass(weather.windDeg),
+      altFt:      courseAlt,
+      homeAltFt:  homeAlt,
+    };
+
+    // Snap wind to nearest table column
+    const windCols = [5,10,15];
+    wx.windColMph = windCols.reduce((prev,curr) =>
+      Math.abs(curr - wx.windMph) < Math.abs(prev - wx.windMph) ? curr : prev
+    );
+
+    setStatus(`✓ Forecast loaded for ${date} at ${teeTime}`, 'success');
+
+    // Show weather preview
+    const altDelta = courseAlt - homeAlt;
+    const altPct   = (altDelta * 0.000083 * 100).toFixed(1);
+    document.getElementById('weatherPreview').innerHTML = `
+      <div class="wp-item"><div class="wp-label">Temp @ Tee</div><div class="wp-val">${wx.tempF}°F</div></div>
+      <div class="wp-item"><div class="wp-label">Humidity</div><div class="wp-val">${wx.humidity}%</div></div>
+      <div class="wp-item"><div class="wp-label">Wind</div><div class="wp-val">${wx.windMph} mph</div><div class="wp-sub">${wx.windDirText} (${wx.windDeg}°)</div></div>
+      <div class="wp-item"><div class="wp-label">Course Alt</div><div class="wp-val">${courseAlt.toLocaleString()} ft</div></div>
+      <div class="wp-item"><div class="wp-label">Home Alt</div><div class="wp-val">${homeAlt.toLocaleString()} ft</div></div>
+      <div class="wp-item"><div class="wp-label">Alt Effect</div><div class="wp-val">${altDelta >= 0 ? '+' : ''}${altPct}%</div><div class="wp-sub">vs home course</div></div>
+    `;
+    document.getElementById('weatherPreview').className = 'weather-preview visible';
+
+  } catch(err) {
+    setStatus(`Error: ${err.message}`, 'error');
+    wx = null;
+  }
+}
+
+// ─── GENERATE ────────────────────────────────────────────────────────────────
+function generate() {
+  if(!wx) {
+    alert('Please fetch the weather forecast first.');
+    return;
+  }
+
+  const course   = document.getElementById('courseName').value || 'Course';
+  const date     = document.getElementById('roundDate').value  || '';
+  const teeTime  = document.getElementById('teeTime').value    || '';
+
+  const active = getActiveClubs();
+  if(!active.length) { alert('Enter at least one club distance.'); return; }
+
+  // Adj = std + temp offset from 70°F + altitude delta + humidity
+  active.forEach(c => {
+    c.adj = r5(
+      c.std
+      + tempDeltaYds(wx.tempF)
+      + altAdj(wx.altFt, wx.homeAltFt, c.std)
+      + humidAdj(wx.humidity)
+    );
+  });
+
+  // Distance buckets
+  const buckets = [];
+  for(let i = 0; i < active.length; i += 2) {
+    const a = active[i], b = active[i+1];
+    const hi  = r5(a.adj);
+    const lo  = r5(b ? b.adj : Math.max(a.adj - 15, 0));
+    const mid = r5((hi + lo) / 2);
+    buckets.push({ range:`${lo}–${hi}`, mid });
+  }
+
+  // Condition pills
+  const altDelta = wx.altFt - wx.homeAltFt;
+  const altPct   = Math.round(Math.abs(altDelta * 0.000083 * 100));
+  const pills = [
+    { t:`${wx.tempF}°F`, cls:'highlight' },
+    { t:`${wx.humidity}% RH` },
+    { t:`${wx.windMph} mph ${wx.windDirText}`, cls:'highlight' },
+    { t:`${wx.altFt >= 1000 ? (wx.altFt/1000).toFixed(1)+'k' : wx.altFt} ft alt` },
+    altDelta !== 0 ? { t:`${altDelta>0?'+':'−'}${altPct}% vs home` } : null,
+  ].filter(Boolean);
+  const pillsHTML = pills.map(p => `<div class="pill ${p.cls||''}">${p.t}</div>`).join('');
+
+  // TABLE 1: Bag
+  const bagRowsHTML = active.map(c => `
+    <tr>
+      <td class="tc-club">${c.name}</td>
+      <td class="tc-std">${c.std}</td>
+      <td class="tc-adj">${c.adj}</td>
+    </tr>`).join('');
+
+  // TABLE 2: Wind — determine forecasted column
+  // Wind direction is relative to the golfer — we show the table with all columns
+  // and highlight the column closest to the forecasted wind speed
+  const fcMph = wx.windColMph; // 5, 10, or 15
+  // We don't know direction on each hole, so highlight BOTH head and tail at that speed
+  // with a note that direction varies by hole
+
+  const windRowsHTML = buckets.map(bk => {
+    const m = bk.mid;
+    const fmt = n => { const v = Math.round(n); return v > 0 ? `+${v}` : `${v}`; };
+    const cell = (mph, isHead) => {
+      const isFc = (mph === fcMph);
+      const base = isHead ? 'td-h' : 'td-t';
+      const cls  = isFc ? `${base} td-forecast` : base;
+      return `<td class="${cls}">${fmt(windDelta(m, mph, isHead))}</td>`;
+    };
+    return `<tr>
+      <td class="td-bucket">${bk.range}</td>
+      ${cell(15,true)}${cell(10,true)}${cell(5,true)}
+      ${cell(5,false)}${cell(10,false)}${cell(15,false)}
+    </tr>`;
+  }).join('');
+
+  // Build header — highlight forecasted speed columns
+  const headSpds = [15,10,5];
+  const tailSpds = [5,10,15];
+  const headHdrs = headSpds.map(s =>
+    `<th class="${s===fcMph?'th-head-spd th-forecast-spd':'th-head-spd'}">${s} mph</th>`
+  ).join('');
+  const tailHdrs = tailSpds.map(s =>
+    `<th class="${s===fcMph?'th-tail-spd th-forecast-spd':'th-tail-spd'}">${s} mph</th>`
+  ).join('');
+
+  const forecastNote = `Forecast: ${wx.windMph} mph ${wx.windDirText} — highlighted columns`;
+
+  // TABLE 3: Wedge Matrix
+  const wedgeData = wedgeDefs.map(w => ({
+    name:  w.name,
+    half:  parseFloat(document.getElementById(`w_${w.id}_half`).value)  || null,
+    three: parseFloat(document.getElementById(`w_${w.id}_three`).value) || null,
+    full:  parseFloat(document.getElementById(`w_${w.id}_full`).value)  || null,
+  })).filter(w => w.half || w.three || w.full);
+
+  const allYds = new Set();
+  wedgeData.forEach(w => {
+    if(w.full)  allYds.add(w.full);
+    if(w.three) allYds.add(w.three);
+    if(w.half)  allYds.add(w.half);
+  });
+  const yardageRows = [...allYds].sort((a,b) => b - a);
+
+  const wedgeTableHTML = yardageRows.length > 0 ? (() => {
+    const wHeaders = wedgeData.map(w => `<th>${w.name}</th>`).join('');
+    const rows = yardageRows.map(yds => {
+      const cells = wedgeData.map(w => {
+        const matches = [];
+        if(w.full  === yds) matches.push('Full');
+        if(w.three === yds) matches.push('¾');
+        if(w.half  === yds) matches.push('½');
+        if(!matches.length) return `<td class="td-wv-empty">·</td>`;
+        return `<td class="${matches.includes('Full')?'td-wv-best':'td-wv'}">${matches.join('/')}</td>`;
+      }).join('');
+      return `<tr><td class="td-yds">${yds}</td>${cells}</tr>`;
+    }).join('');
+    return `<thead><tr><th class="th-yds">Yds</th>${wHeaders}</tr></thead><tbody>${rows}</tbody>`;
+  })() : `<tbody><tr><td colspan="5" style="padding:8px;font-size:.7rem;color:var(--text-light);text-align:center;">Enter wedge distances above</td></tr></tbody>`;
+
+  // Assemble
+  const dateStr = date ? new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) : '';
+
+  document.getElementById('yardageCard').innerHTML = `
+    <div class="card-header">
+      <div>
+        <h2>Dynamic <span>Yardage</span> Card &nbsp;<span style="font-size:.7rem;opacity:.6;font-family:'Source Sans 3',sans-serif;font-weight:400;letter-spacing:.08em;">v4</span></h2>
+        <div class="card-meta">${course}${dateStr ? '  ·  '+dateStr : ''}${teeTime ? '  ·  '+teeTime : ''}</div>
+      </div>
+      <div class="cond-pills">${pillsHTML}</div>
+    </div>
+
+    <div class="card-body">
+      <div class="col-bag">
+        <div class="tbl-section-head">① My Bag</div>
+        <div class="tbl-bag-wrap">
+          <table class="tbl-bag">
+            <thead><tr>
+              <th style="text-align:left;padding:4px 8px;background:var(--forest);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6);">Club</th>
+              <th style="text-align:right;padding:4px 8px;background:var(--forest);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6);padding-right:12px;">Std</th>
+              <th style="text-align:right;padding:4px 8px;background:var(--forest);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-light);padding-right:8px;">Adj</th>
+            </tr></thead>
+            <tbody>${bagRowsHTML}</tbody>
+          </table>
+        </div>
+        <div class="wedge-section-head">④ Distance Wedges</div>
+        <table class="tbl-wedge">${wedgeTableHTML}</table>
+      </div>
+
+      <div class="col-right">
+        <div class="tbl-section-head">② Wind &nbsp;<span style="font-weight:400;opacity:.7;font-size:.58rem;">(plays like · + = more club · − = less · gold = forecast ${wx.windMph} mph)</span></div>
+        <table class="tbl-wind">
+          <thead>
+            <tr class="tr-group">
+              <th class="th-blank th-bucket" style="width:110px;"></th>
+              <th class="th-head" colspan="3">↓ Headwind</th>
+              <th class="th-tail" colspan="3">↑ Tailwind</th>
+            </tr>
+            <tr class="tr-spd">
+              <th class="th-blank th-bucket">Yds</th>
+              ${headHdrs}
+              ${tailHdrs}
+            </tr>
+          </thead>
+          <tbody>${windRowsHTML}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-footer">
+      <div class="footer-note">Adj = carry at ${wx.tempF}°F · ${wx.altFt.toLocaleString()} ft alt · ${wx.humidity}% RH · no wind &nbsp;·&nbsp; Wind plays-like vs Adj</div>
+      <div class="legend">
+        <div class="leg"><span class="leg-dot" style="background:#8B2020;"></span>Head = longer (+)</div>
+        <div class="leg"><span class="leg-dot" style="background:#2A5B9A;"></span>Tail = shorter (−)</div>
+        <div class="leg"><span class="leg-dot" style="background:#B8952A;"></span>Forecast wind</div>
+      </div>
+    </div>`;
+
+  const preview = document.getElementById('printPreview');
+  preview.classList.add('visible');
+  preview.scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>
